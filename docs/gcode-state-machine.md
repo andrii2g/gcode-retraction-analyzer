@@ -1,6 +1,6 @@
 # G-code state machine
 
-## MVP command set
+## Supported command set
 
 The analyzer needs a deliberately narrow but correct subset:
 
@@ -101,7 +101,7 @@ produces:
 ΔE = -0.8
 ```
 
-The logical E coordinate should still be advanced consistently so resets/mode changes remain well-defined.
+The implementation advances the logical E coordinate consistently so resets and mode changes remain well-defined.
 
 ## G92
 
@@ -131,7 +131,7 @@ A command may change F without moving.
 
 ## Movement classification
 
-A movement snapshot should expose enough information for later phases to classify:
+A movement snapshot exposes enough information for downstream analysis to classify:
 
 - physical XYZ movement;
 - physical E movement;
@@ -159,7 +159,7 @@ G1 Z10.0
 
 may be a Z-hop.
 
-Recommended MVP algorithm:
+Implemented layer algorithm:
 
 1. Track the last Z at which meaningful positive extrusion with XY movement occurred (`printableZ`).
 2. A movement to a different Z creates a candidate Z.
@@ -180,7 +180,7 @@ stateDiagram-v2
     Ready --> Ready: G0/G1 apply movement
 ```
 
-Retraction state is layered on top in Phase 2 and documented separately.
+Retraction state is layered on top of machine movement and documented separately in `retraction-detection.md`.
 
 ## Numerical tolerance
 

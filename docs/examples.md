@@ -121,7 +121,7 @@ Retraction timestamps:
 1.50
 ```
 
-For an appropriate 1-second window definition, the first three form the high-frequency cluster. The exact open/closed interval convention must be unit-tested.
+The implemented window is `(t-W, t]`: events exactly at the lower cutoff are removed, so the first three timestamps form the high-frequency cluster.
 
 ## Recommendation example
 

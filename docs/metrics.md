@@ -9,11 +9,11 @@ Normalize internal public analysis units:
 - time: seconds/`TimeSpan`;
 - feedrate: millimeters/minute;
 - frequency: events/second;
-- ratios: 0..1 internally, percentages only at presentation boundaries.
+- proportions: 0..1 internally; activity ratios such as reciprocating movement may exceed 1; percentages are presentation-only.
 
 ## Printed XY distance
 
-Define positive printing path conservatively as XY path executed with meaningful positive extrusion.
+The analyzer defines positive printing path conservatively as XY path executed with meaningful positive extrusion.
 
 `D_printed = Σ d_xy(printing moves)`
 
@@ -29,7 +29,7 @@ If printed distance is effectively zero, represent this metric as unavailable ra
 
 For each episode, `D_retract`.
 
-Compute:
+The analyzer records:
 
 - count;
 - min;
@@ -66,7 +66,7 @@ For threshold T:
 
 `ShortRatio(T) = count(D_protected < T) / completedRetractionCount`
 
-The exact boundary (`<` versus `<=`) must be consistent, documented, and unit-tested. Recommended: `< T`.
+The implemented boundary is strictly `< T`, covered by unit tests.
 
 ## Filament movement
 
@@ -92,36 +92,23 @@ Episode:
 
 `RecoveryDelta = D_recovery_episode - D_retract_episode`
 
-Aggregate:
-
-- mean/quantiles of delta;
-- count above configured positive tolerance;
-- count below configured negative tolerance;
-- maximum absolute delta.
+The aggregate stores exact count, sum, minimum, maximum, and mean recovery delta. The recovery-imbalance finding compares the absolute mean with the configured tolerance.
 
 ## Layer metrics
 
-For each logical layer:
+For each logical layer the result stores:
 
 - layer index;
 - printable Z;
 - completed retractions;
 - incomplete retractions;
-- short-travel count/ratio;
-- mean protected travel;
-- retract-distance aggregates;
-- estimated layer time;
-- peak window frequency observed in layer.
+- short-travel retraction count;
+- exact retract-distance statistics;
+- exact protected-travel statistics.
 
 ## Layer concentration
 
-Useful measures include:
-
-- maximum retractions in one layer;
-- fraction of all retractions in top N% of layers;
-- contiguous high-density ranges.
-
-Do not create a single opaque “score” in the MVP when the underlying interpretable values are more useful.
+The result reports the maximum completed retractions in one layer and the fraction of all completed retractions in the busiest ten percent of observed layers. Reports expose those values directly rather than an opaque health score.
 
 ## Frequency
 
@@ -129,7 +116,7 @@ For timestamps `t_i` and window W:
 
 `F(t) = N((t-W, t]) / W`
 
-Compute peak frequencies for at least:
+The analyzer computes peak frequencies for:
 
 - 1 s;
 - 5 s;
@@ -141,17 +128,16 @@ Use a deque/sliding queue. Each event enters and leaves a window once, yielding 
 
 A burst groups retractions where the gap between consecutive events is no larger than configured `G`.
 
-A burst summary can include:
+A retained burst summary contains:
 
-- count;
-- start/end time;
-- duration;
-- average rate;
-- peak short-window rate;
+- retraction count;
+- estimated start/end time;
+- total retract distance;
 - mean protected travel;
-- total retract movement;
 - layer range;
 - XY bounds.
+
+Burst summaries are capped by `MaximumBurstSummaries`; additional qualifying summaries increment a dropped-summary count.
 
 ## Exact versus approximate
 
@@ -169,4 +155,10 @@ Potentially approximate to preserve bounded memory:
 
 - arbitrary quantiles.
 
-The JSON schema/report must make approximation explicit where relevant.
+JSON quantile summaries expose both exact source count and retained sample count so approximation is explicit.
+
+## Bounded quantile estimator
+
+Median, P90, P95 and P99 use a deterministic fixed-capacity reservoir sample. While the observed count does not exceed the configured capacity, estimates use every value. Above the capacity, the reservoir is a reproducible uniform sample of the full stream.
+
+The result reports both the exact source count and retained sample count. Sampling introduces statistical error and does not provide a deterministic absolute-error bound; tests use uniform generated data with explicit tolerance bands. Quantile sampling never changes exact counts, sums, extrema, histograms, threshold counts, findings inputs or visualization sampling.

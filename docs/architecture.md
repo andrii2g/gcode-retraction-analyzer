@@ -82,7 +82,7 @@ No report writer may recalculate core metrics differently.
 
 ### Compare
 
-Consumes completed analysis results and calculates deltas and recommendation verification. It should be possible to compare saved JSON without rereading G-code.
+Consumes completed analysis results and calculates deltas and recommendation verification. The CLI can compare compatible saved JSON without rereading G-code.
 
 ### CLI
 
@@ -115,7 +115,7 @@ It must not retain every episode merely because a later chart might want it.
 
 ## Extensibility seams
 
-Future functionality should be introduced behind clear seams:
+Additional functionality should be introduced behind clear seams:
 
 - slicer metadata decoder;
 - firmware retraction decoder;
@@ -123,4 +123,4 @@ Future functionality should be introduced behind clear seams:
 - additional finding rules;
 - additional report writers.
 
-Do not generalize these seams prematurely in early phases.
+Do not generalize these seams without a concrete requirement or measured need.

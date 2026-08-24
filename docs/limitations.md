@@ -1,12 +1,12 @@
 # Limitations
 
-These limitations are intentional and should be visible in reports/documentation.
+These are the explicit limits of version 0.1.0 and are surfaced in reports where relevant.
 
 ## G-code coverage
 
-Initial MVP does not understand every dialect or firmware feature.
+Version 0.1.0 does not understand every dialect or firmware feature.
 
-Not initially supported:
+Unsupported:
 
 - G2/G3 arc geometry;
 - G10/G11 firmware-native retraction;
@@ -14,7 +14,7 @@ Not initially supported:
 - non-planar printing;
 - slicer-specific wipe/coast semantics;
 - pressure advance;
-- volumetric extrusion modes unless later added explicitly.
+- volumetric extrusion modes.
 
 Unknown commands are normally ignored safely.
 

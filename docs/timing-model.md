@@ -16,7 +16,7 @@ For XYZ movement, use physical path distance.
 
 For extrusion-only movement, use `abs(ΔE)` as the path length on the extruder axis.
 
-For a mixed XYZE command, the exact firmware timing depends on coordinated-axis planning. The Phase 3 implementation must document and test its chosen approximation. Recommended MVP behavior:
+For a mixed XYZE command, the exact firmware timing depends on coordinated-axis planning. The implemented deterministic approximation is:
 
 - if physical XYZ movement exists, use XYZ path/feedrate as the move-time basis;
 - otherwise use E distance/feedrate.
@@ -41,7 +41,7 @@ If no usable feedrate is known:
 - maximum per-axis velocity;
 - volumetric flow limiting;
 - acceleration changes embedded in unsupported commands;
-- dwell unless explicitly supported later.
+- dwell commands, which are unsupported.
 
 Therefore report wording must use:
 
@@ -54,3 +54,9 @@ Do not claim these values equal actual wall-clock printer time.
 ## Why the estimate is still useful
 
 The same deterministic model lets the analyzer locate relative burst regions and compare two G-code files consistently. It is sufficient for diagnostic clustering without pretending to reproduce firmware motion planning.
+
+## Implemented timing policy
+
+The implementation follows the documented approximation: XYZ path distance is the basis for any move with physical XYZ motion; otherwise absolute extrusion distance is used. A zero-distance move with a valid feedrate has zero duration.
+
+When no positive finite modal feedrate is available, the move duration is unavailable and the clock does not advance. The result counts such moves and marks the estimated timeline incomplete. Retraction-frequency timestamps are omitted after timing first becomes unreliable, preventing unknown-duration regions from being presented as precisely timed.

@@ -55,7 +55,7 @@ Expandable cards:
 - verification metric;
 - trade-offs.
 
-Clicking an affected region should filter/highlight charts when practical.
+When a finding has a layer region, its focus button applies that range to the layer, timeline, scatter, and spatial charts.
 
 ## Charts
 
@@ -89,12 +89,10 @@ Reveals consistent, multimodal, or outlier distances.
 
 ### Retraction scatter
 
-Default:
+The scatter chart uses:
 
 - X = layer;
 - Y = protected travel distance.
-
-Optional Y choices may include retract distance, retracted duration, recovery delta.
 
 ### XY retraction locations
 
@@ -135,10 +133,6 @@ Never concatenate unescaped values directly into HTML or script blocks.
 
 For embedded JSON, ensure `</script>` and equivalent sequences cannot break out of the data container.
 
-## Rendering choice
+## Rendering implementation
 
-SVG is preferred for moderate-size line/histogram charts because it is inspectable and sharp.
-
-For dense scatter/spatial plots, Canvas is acceptable if it materially improves responsiveness.
-
-No external chart library is required for the MVP; small purpose-built renderers are acceptable and keep the report offline.
+All charts use small purpose-built Canvas renderers embedded in the report. No external chart library, web server, or network asset is required.

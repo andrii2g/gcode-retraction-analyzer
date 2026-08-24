@@ -34,9 +34,9 @@ gcode-retraction-analyzer compare old.analysis.json new.analysis.json
 
 ## Configuration consistency
 
-When comparing raw G-code, use the same normalized analysis thresholds for both sides unless the user explicitly provides separate configuration.
+Raw G-code comparisons analyze both inputs with the same normalized analysis thresholds.
 
-Saved JSON comparison must validate:
+Saved JSON comparison validates:
 
 - schema version;
 - metric availability;
@@ -47,7 +47,7 @@ Saved JSON comparison must validate:
 
 ### Count/distance
 
-Expose:
+Reports:
 
 - old;
 - new;
@@ -56,7 +56,7 @@ Expose:
 
 ### Ratio/percentage
 
-Expose:
+Reports:
 
 - old percentage;
 - new percentage;

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Phase-gated component of gcode-retraction-analyzer.</Description>
+    <Description>Console, JSON, and self-contained HTML reports.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />

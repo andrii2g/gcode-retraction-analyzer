@@ -21,7 +21,7 @@ Quick diagnostic:
 
 Required 10 MiB and 100 MiB run:
 
-    dotnet run -c Release --project benchmarks/GCode.RetractionAnalyzer.Benchmarks -- --sizes 10,100 --warmups 1 --iterations 3 --json artifacts/phase8-benchmarks.json
+    dotnet run -c Release --project benchmarks/GCode.RetractionAnalyzer.Benchmarks -- --sizes 10,100 --warmups 1 --iterations 3 --json artifacts/benchmarks.json
 
 Those 10/100 sizes, one warmup, and three iterations are the defaults. Timing varies with CPU power policy, storage cache, antivirus, runtime tiering, and host activity. Compare changes on the same machine with the same command.
 
@@ -31,7 +31,7 @@ Optional 1 GiB local run:
 
 Generated large fixtures are never stored in the repository.
 
-## Phase 8 optimization evidence
+## Optimization evidence
 
 Environment:
 

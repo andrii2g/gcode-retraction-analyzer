@@ -94,7 +94,7 @@ Also track:
 
 ## Episode model
 
-A completed episode should eventually expose:
+A completed episode exposes:
 
 - sequence ID;
 - source line start/end;
@@ -108,9 +108,11 @@ A completed episode should eventually expose:
 - protected XY travel;
 - protected XYZ travel;
 - travel segment count;
-- duration retracted;
+- estimated duration retracted;
 - estimated retract timestamp;
 - affected XY bounds;
+- outstanding debt at completion;
+- positive extrusion remainder;
 - completeness/anomaly flags.
 
 ## State diagram
@@ -144,4 +146,4 @@ If EOF occurs with debt > epsilon:
 
 ## Firmware-native retraction
 
-`G10/G11` is explicitly outside the initial MVP because its physical distance may depend on firmware settings that are not present in the G-code. Add it only as a future, clearly-modeled feature.
+`G10/G11` is unsupported because its physical distance may depend on firmware settings that are absent from the G-code.

@@ -19,7 +19,7 @@ Every finding separates:
 5. **Expected direction** — lower/higher/closer-to-zero.
 6. **Trade-offs/caveats**.
 
-## Initial rules
+## Implemented rules
 
 ### RET001 — Excessive short-travel retractions
 

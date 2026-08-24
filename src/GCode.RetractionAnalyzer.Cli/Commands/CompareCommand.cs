@@ -194,7 +194,7 @@ public sealed class CompareCommand
         }
 
         JsonComparisonMetrics metrics = report.Metrics ??
-            throw new InvalidDataException("Saved analysis JSON does not contain the comparison metrics required by Phase 7.");
+            throw new InvalidDataException("Saved analysis JSON does not contain the metrics required for comparison.");
         ValidateMetricContract(metrics);
         ImmutableArray<ComparisonRecommendation> recommendations = report.Recommendations
             .Select(recommendation => new ComparisonRecommendation(
