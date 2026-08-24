@@ -25,10 +25,10 @@ public sealed class CliIntegrationTests
 
             CliRun first = await RunCurrent(
                 application,
-                ["analyze", input, "--json", firstJson, "--quiet"]);
+                ["analyze", input, "--json", firstJson, "--quiet", "--no-html"]);
             CliRun second = await RunCurrent(
                 application,
-                ["analyze", input, "--json", secondJson, "--quiet"]);
+                ["analyze", input, "--json", secondJson, "--quiet", "--no-html"]);
 
             Assert.Equal(ExitCodes.Success, first.ExitCode);
             Assert.Equal(ExitCodes.Success, second.ExitCode);
@@ -54,25 +54,63 @@ public sealed class CliIntegrationTests
     }
 
     [Fact]
-    public async Task Analyze_command_accepts_every_committed_sample()
+    public async Task Analyze_command_writes_html_for_every_committed_sample()
     {
         string repositoryRoot = Path.GetFullPath(
             Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
         string[] samples = Directory.GetFiles(Path.Combine(repositoryRoot, "samples"), "*.gcode");
         Assert.NotEmpty(samples);
         CliApplication application = new();
+        DirectoryInfo outputDirectory = Directory.CreateTempSubdirectory("gcode-html-samples-");
 
-        foreach (string sample in samples)
+        try
         {
-            CliRun run = await RunCurrent(
-                application,
-                ["analyze", sample, "--quiet", "--no-console"]);
-            Assert.True(
-                run.ExitCode == ExitCodes.Success,
-                $"Sample '{Path.GetFileName(sample)}' failed: {run.StandardError}");
+            foreach (string sample in samples)
+            {
+                string htmlPath = Path.Combine(
+                    outputDirectory.FullName,
+                    Path.GetFileNameWithoutExtension(sample) + ".html");
+                CliRun run = await RunCurrent(
+                    application,
+                    ["analyze", sample, "--html", htmlPath, "--quiet", "--no-console"]);
+                Assert.True(
+                    run.ExitCode == ExitCodes.Success,
+                    $"Sample '{Path.GetFileName(sample)}' failed: {run.StandardError}");
+                Assert.True(File.Exists(htmlPath));
+            }
+        }
+        finally
+        {
+            Directory.Delete(outputDirectory.FullName, recursive: true);
         }
     }
 
+    [Fact]
+    public async Task Analyze_writes_default_standalone_html_next_to_input()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("gcode-cli-default-html-");
+        try
+        {
+            string input = Path.Combine(directory.FullName, "model.gcode");
+            string expectedHtml = Path.Combine(directory.FullName, "model.retraction-analysis.html");
+            await File.WriteAllTextAsync(input, SampleGCode, TestContext.Current.CancellationToken);
+
+            CliRun run = await RunCurrent(
+                new CliApplication(),
+                ["analyze", input, "--quiet", "--no-console"]);
+
+            Assert.Equal(ExitCodes.Success, run.ExitCode);
+            Assert.True(File.Exists(expectedHtml));
+            string html = await File.ReadAllTextAsync(
+                expectedHtml,
+                TestContext.Current.CancellationToken);
+            Assert.Contains("<!doctype html>", html, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory.FullName, recursive: true);
+        }
+    }
     [Fact]
     public async Task Invalid_input_report_and_policy_conditions_have_distinct_exit_codes()
     {
@@ -81,6 +119,7 @@ public sealed class CliIntegrationTests
         {
             string input = Path.Combine(directory.FullName, "model.gcode");
             string existing = Path.Combine(directory.FullName, "existing.json");
+            string htmlPath = Path.Combine(directory.FullName, "interactive report.html");
             await File.WriteAllTextAsync(input, SampleGCode, TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(existing, "keep", TestContext.Current.CancellationToken);
             CliApplication application = new();
@@ -89,12 +128,12 @@ public sealed class CliIntegrationTests
             CliRun missing = await RunCurrent(application, ["analyze", Path.Combine(directory.FullName, "missing.gcode")]);
             CliRun report = await RunCurrent(application, ["analyze", input, "--json", existing, "--quiet"]);
             CliRun policy = await RunCurrent(application,
-                ["analyze", input, "--max-frequency", "0", "--quiet", "--no-console"]);
+                ["analyze", input, "--max-frequency", "0", "--quiet", "--no-console", "--no-html"]);
             CliRun severity = await RunCurrent(application,
-                ["analyze", input, "--fail-on", "warning", "--quiet", "--no-console"]);
+                ["analyze", input, "--fail-on", "warning", "--quiet", "--no-console", "--no-html"]);
             CliRun collision = await RunCurrent(application,
                 ["analyze", input, "--json", input, "--overwrite", "--quiet"]);
-            CliRun html = await RunCurrent(application, ["analyze", input, "--html", "report.html", "--quiet"]);
+            CliRun html = await RunCurrent(application, ["analyze", input, "--html", htmlPath, "--quiet", "--no-console"]);
 
             Assert.Equal(ExitCodes.InvalidArguments, invalid.ExitCode);
             Assert.Equal(ExitCodes.InputFailure, missing.ExitCode);
@@ -106,8 +145,13 @@ public sealed class CliIntegrationTests
             Assert.Equal(SampleGCode, await File.ReadAllTextAsync(
                 input,
                 TestContext.Current.CancellationToken));
-            Assert.Equal(ExitCodes.ReportFailure, html.ExitCode);
-            Assert.Contains("not available in Phase 5", html.StandardError, StringComparison.Ordinal);
+            Assert.Equal(ExitCodes.Success, html.ExitCode);
+            Assert.Equal(string.Empty, html.StandardError);
+            string htmlText = await File.ReadAllTextAsync(
+                htmlPath,
+                TestContext.Current.CancellationToken);
+            Assert.Contains("<!doctype html>", htmlText, StringComparison.Ordinal);
+            Assert.Contains("id=\"spatial-chart\"", htmlText, StringComparison.Ordinal);
         }
         finally
         {
@@ -173,7 +217,7 @@ public sealed class CliIntegrationTests
 
             CliRun run = await Run(
                 new CliApplication(),
-                ["analyze", input, "--quiet"],
+                ["analyze", input, "--quiet", "--no-html"],
                 cancellation.Token);
 
             Assert.Equal(ExitCodes.InputFailure, run.ExitCode);

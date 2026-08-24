@@ -5,5 +5,9 @@
   <ItemGroup>
     <ProjectReference Include="../GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Html/Assets/report.css" LogicalName="GCode.RetractionAnalyzer.Reporting.Html.Assets.report.css" />
+    <EmbeddedResource Include="Html/Assets/report.js" LogicalName="GCode.RetractionAnalyzer.Reporting.Html.Assets.report.js" />
+  </ItemGroup>
 
 </Project>

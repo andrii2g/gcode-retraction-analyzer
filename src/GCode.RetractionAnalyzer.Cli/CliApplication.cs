@@ -12,8 +12,8 @@ public sealed class CliApplication
 
         Options:
           --json <path>              Write deterministic JSON schema 1.0.
-          --html <path>              Reserved integration seam for Phase 6.
-          --no-html                  Explicitly disable HTML output.
+          --html <path>              Override the default standalone HTML path.
+          --no-html                  Disable the default HTML report.
           --no-console               Suppress the console report.
           --overwrite                Replace existing selected report files.
           --quiet                    Suppress progress output.

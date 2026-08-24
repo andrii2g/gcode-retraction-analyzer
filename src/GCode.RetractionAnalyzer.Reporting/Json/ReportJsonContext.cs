@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GCode.RetractionAnalyzer.Reporting.Html;
 
 namespace GCode.RetractionAnalyzer.Reporting.Json;
 
@@ -7,4 +8,5 @@ namespace GCode.RetractionAnalyzer.Reporting.Json;
     WriteIndented = true,
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(JsonReport))]
+[JsonSerializable(typeof(HtmlReportModel))]
 public sealed partial class ReportJsonContext : JsonSerializerContext;

@@ -5,6 +5,7 @@ using GCode.RetractionAnalyzer.Cli.Configuration;
 using GCode.RetractionAnalyzer.Cli.Output;
 using GCode.RetractionAnalyzer.Reporting;
 using GCode.RetractionAnalyzer.Reporting.Console;
+using GCode.RetractionAnalyzer.Reporting.Html;
 using GCode.RetractionAnalyzer.Reporting.Json;
 using DomainAnalysisOptions = GCode.RetractionAnalyzer.Analysis.AnalysisOptions;
 
@@ -15,7 +16,7 @@ public sealed class AnalyzeCommand
     private readonly Analyzer _analyzer;
     private readonly IReportWriter _consoleWriter;
     private readonly IReportWriter _jsonWriter;
-    private readonly IReportWriter? _htmlWriter;
+    private readonly IReportWriter _htmlWriter;
     private readonly string _toolVersion;
 
     public AnalyzeCommand(
@@ -28,7 +29,7 @@ public sealed class AnalyzeCommand
         _analyzer = analyzer ?? new Analyzer();
         _consoleWriter = consoleWriter ?? new ConsoleReportWriter();
         _jsonWriter = jsonWriter ?? new JsonReportWriter();
-        _htmlWriter = htmlWriter;
+        _htmlWriter = htmlWriter ?? new HtmlReportWriter();
         _toolVersion = toolVersion ?? GetToolVersion();
     }
 
@@ -53,21 +54,14 @@ public sealed class AnalyzeCommand
             return ExitCodes.InputFailure;
         }
 
-        string? outputValidationError = ValidateOutputPaths(options, inputFullPath);
+        string? htmlPath = ResolveHtmlPath(options, inputFullPath);
+        string? outputValidationError = ValidateOutputPaths(options, inputFullPath, htmlPath);
         if (outputValidationError is not null)
         {
             await WriteErrorAsync(standardError, outputValidationError).ConfigureAwait(false);
             return ExitCodes.ReportFailure;
         }
 
-        if (!options.DisableHtml && options.HtmlPath is not null && _htmlWriter is null)
-        {
-            await WriteErrorAsync(
-                standardError,
-                "HTML reporting is not available in Phase 5; omit '--html' or use '--no-html'.")
-                .ConfigureAwait(false);
-            return ExitCodes.ReportFailure;
-        }
 
         AnalysisResult result;
         long sourceLength;
@@ -135,13 +129,13 @@ public sealed class AnalyzeCommand
                     cancellationToken).ConfigureAwait(false);
             }
 
-            if (!options.DisableHtml && options.HtmlPath is not null)
+            if (htmlPath is not null)
             {
                 await WriteReportFileAsync(
-                    _htmlWriter!,
+                    _htmlWriter,
                     result,
                     metadata,
-                    options.HtmlPath,
+                    htmlPath,
                     options.Overwrite,
                     cancellationToken).ConfigureAwait(false);
             }
@@ -208,9 +202,31 @@ public sealed class AnalyzeCommand
         };
     }
 
-    private static string? ValidateOutputPaths(AnalyzeOptions options, string inputFullPath)
+    private static string? ResolveHtmlPath(
+        AnalyzeOptions options,
+        string inputFullPath)
     {
-        foreach (string path in EnumerateOutputPaths(options))
+        if (options.DisableHtml)
+        {
+            return null;
+        }
+
+        if (options.HtmlPath is not null)
+        {
+            return options.HtmlPath;
+        }
+
+        string directory = Path.GetDirectoryName(inputFullPath) ?? string.Empty;
+        string fileName = Path.GetFileNameWithoutExtension(inputFullPath) +
+            ".retraction-analysis.html";
+        return Path.Combine(directory, fileName);
+    }
+    private static string? ValidateOutputPaths(
+        AnalyzeOptions options,
+        string inputFullPath,
+        string? htmlPath)
+    {
+        foreach (string path in EnumerateOutputPaths(options, htmlPath))
         {
             string fullPath;
             try
@@ -236,16 +252,18 @@ public sealed class AnalyzeCommand
         return null;
     }
 
-    private static IEnumerable<string> EnumerateOutputPaths(AnalyzeOptions options)
+    private static IEnumerable<string> EnumerateOutputPaths(
+        AnalyzeOptions options,
+        string? htmlPath)
     {
         if (options.JsonPath is not null)
         {
             yield return options.JsonPath;
         }
 
-        if (!options.DisableHtml && options.HtmlPath is not null)
+        if (htmlPath is not null)
         {
-            yield return options.HtmlPath;
+            yield return htmlPath;
         }
     }
 
