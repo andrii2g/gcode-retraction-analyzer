@@ -9,7 +9,11 @@ public sealed record BurstSummary(
     double TotalRetractDistance,
     double MeanProtectedTravel,
     int MinimumLayer,
-    int MaximumLayer);
+    int MaximumLayer,
+    double MinimumX,
+    double MinimumY,
+    double MaximumX,
+    double MaximumY);
 
 public sealed record FrequencyMetrics(
     double PeakOneSecond,

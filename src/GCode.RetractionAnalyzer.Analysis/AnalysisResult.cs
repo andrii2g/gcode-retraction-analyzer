@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using GCode.RetractionAnalyzer.Analysis.Aggregation;
+using GCode.RetractionAnalyzer.Analysis.Findings;
+using GCode.RetractionAnalyzer.Analysis.Recommendations;
 using GCode.RetractionAnalyzer.Analysis.Visualization;
 using GCode.RetractionAnalyzer.Core.Parsing;
 
@@ -18,4 +20,7 @@ public sealed record AnalysisResult(
     TravelMetrics Travel,
     ExtrusionMetrics Extrusion,
     TimingMetrics Timing,
-    VisualizationDataset Visualization);
+    VisualizationDataset Visualization,
+    ImmutableArray<Finding> Findings,
+    ImmutableArray<Recommendation> Recommendations,
+    ThresholdSimulation ThresholdSimulation);

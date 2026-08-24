@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using GCode.RetractionAnalyzer.Analysis.Aggregation;
+using GCode.RetractionAnalyzer.Analysis.Findings;
+using GCode.RetractionAnalyzer.Analysis.Recommendations;
 using GCode.RetractionAnalyzer.Core.Parsing;
 using GCode.RetractionAnalyzer.Core.Retractions;
 using GCode.RetractionAnalyzer.Core.State;
@@ -135,12 +137,26 @@ public sealed class Analyzer
             sourcePosition,
             sourceLength.HasValue ? 1 : null));
 
-        return aggregator.Build(
+        AnalysisResult aggregateResult = aggregator.Build(
             parsedLines,
             recognizedCommands,
             unknownCommands,
             parseIssueCount,
             parseIssues.ToImmutable());
+        ImmutableArray<Finding> findings = new FindingEngine().Evaluate(aggregateResult);
+        ImmutableArray<Recommendation> recommendations =
+            new RecommendationEngine().Create(aggregateResult, findings);
+        IEnumerable<double> simulationThresholds = options.ShortTravelThresholds
+            .Append(options.ShortTravelThreshold);
+        ThresholdSimulation simulation =
+            new ThresholdSimulator().Simulate(aggregateResult, simulationThresholds);
+
+        return aggregateResult with
+        {
+            Findings = findings,
+            Recommendations = recommendations,
+            ThresholdSimulation = simulation,
+        };
     }
 
     private static double? CalculateFraction(long position, long? length)

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using GCode.RetractionAnalyzer.Analysis.Recommendations;
 using GCode.RetractionAnalyzer.Analysis.Visualization;
 using GCode.RetractionAnalyzer.Core.Common;
 using GCode.RetractionAnalyzer.Core.Retractions;
@@ -36,6 +37,9 @@ internal sealed class AnalysisAggregator
     private double _printingXY;
     private double _travelXY;
     private double _totalXYZ;
+    private long _travelMoveCount;
+    private long _longUnretractedTravelCount;
+    private double _longUnretractedTravelXY;
     private double _positiveExtrusion;
     private double _backwardMovement;
     private double _recoveryMovement;
@@ -50,7 +54,11 @@ internal sealed class AnalysisAggregator
         _protectedTravelQuantiles = new QuantileEstimator(options.QuantileSampleCapacity, seed: 271);
         _retractHistogram = new Histogram(options.RetractionDistanceHistogramBounds);
         _protectedTravelHistogram = new Histogram(options.ProtectedTravelHistogramBounds);
-        _shortTravelCounts = options.ShortTravelThresholds.ToDictionary(value => value, _ => 0L);
+        _shortTravelCounts = options.ShortTravelThresholds
+            .Append(options.ShortTravelThreshold)
+            .Distinct()
+            .Order()
+            .ToDictionary(value => value, _ => 0L);
         _timeline = new DeterministicSampler<TimelinePoint>(options.TimelinePointCap, seed: 367);
         _scatter = new DeterministicSampler<ScatterPoint>(options.ScatterPointCap, seed: 463);
         _spatial = new DeterministicSampler<SpatialPoint>(options.SpatialPointCap, seed: 557);
@@ -111,7 +119,14 @@ internal sealed class AnalysisAggregator
 
         if (xyzDistance > _options.Epsilon)
         {
+            _travelMoveCount++;
             _travelXY += xyDistance;
+            if (outstandingDebtBeforeMove <= _options.Epsilon &&
+                xyDistance >= _options.LongUnretractedTravelThreshold)
+            {
+                _longUnretractedTravelCount++;
+                _longUnretractedTravelXY += xyDistance;
+            }
         }
     }
 
@@ -138,7 +153,7 @@ internal sealed class AnalysisAggregator
         _retractHistogram.Add(episode.RetractDistance);
         _protectedTravelHistogram.Add(episode.ProtectedTravelXY);
 
-        foreach (double threshold in _options.ShortTravelThresholds)
+        foreach (double threshold in _shortTravelCounts.Keys)
         {
             if (episode.ProtectedTravelXY < threshold)
             {
@@ -232,7 +247,13 @@ internal sealed class AnalysisAggregator
             _bursts.ToImmutableArray(),
             _droppedBursts);
 
-        TravelMetrics travel = new(_printingXY, _travelXY, _totalXYZ);
+        TravelMetrics travel = new(
+            _printingXY,
+            _travelXY,
+            _totalXYZ,
+            _travelMoveCount,
+            _longUnretractedTravelCount,
+            _longUnretractedTravelXY);
         ExtrusionMetrics extrusion = new(
             _positiveExtrusion,
             _backwardMovement,
@@ -271,7 +292,10 @@ internal sealed class AnalysisAggregator
             travel,
             extrusion,
             timing,
-            visualization);
+            visualization,
+            [],
+            [],
+            new ThresholdSimulation([], ThresholdSimulator.RequiredCaveat));
     }
 
     private static QuantileSummary SnapshotQuantiles(QuantileEstimator estimator)
@@ -402,6 +426,10 @@ internal sealed class AnalysisAggregator
             _totalProtectedTravel = episode.ProtectedTravelXY;
             MinimumLayer = episode.StartLayer;
             MaximumLayer = episode.EndLayer;
+            MinimumX = episode.RetractPosition.X;
+            MinimumY = episode.RetractPosition.Y;
+            MaximumX = episode.RetractPosition.X;
+            MaximumY = episode.RetractPosition.Y;
         }
 
         public int Count { get; private set; }
@@ -415,6 +443,14 @@ internal sealed class AnalysisAggregator
         public int MinimumLayer { get; private set; }
 
         public int MaximumLayer { get; private set; }
+
+        public double MinimumX { get; private set; }
+
+        public double MinimumY { get; private set; }
+
+        public double MaximumX { get; private set; }
+
+        public double MaximumY { get; private set; }
 
         public static BurstAccumulator Start(
             RetractionEpisode episode,
@@ -431,6 +467,10 @@ internal sealed class AnalysisAggregator
             _totalProtectedTravel += episode.ProtectedTravelXY;
             MinimumLayer = Math.Min(MinimumLayer, episode.StartLayer);
             MaximumLayer = Math.Max(MaximumLayer, episode.EndLayer);
+            MinimumX = Math.Min(MinimumX, episode.RetractPosition.X);
+            MinimumY = Math.Min(MinimumY, episode.RetractPosition.Y);
+            MaximumX = Math.Max(MaximumX, episode.RetractPosition.X);
+            MaximumY = Math.Max(MaximumY, episode.RetractPosition.Y);
         }
 
         public BurstSummary Snapshot()
@@ -442,7 +482,11 @@ internal sealed class AnalysisAggregator
                 TotalRetractDistance,
                 _totalProtectedTravel / Count,
                 MinimumLayer,
-                MaximumLayer);
+                MaximumLayer,
+                MinimumX,
+                MinimumY,
+                MaximumX,
+                MaximumY);
         }
     }
 }

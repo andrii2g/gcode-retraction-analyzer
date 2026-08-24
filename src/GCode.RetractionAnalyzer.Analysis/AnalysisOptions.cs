@@ -18,6 +18,28 @@ public sealed record AnalysisOptions
     public ImmutableArray<double> ShortTravelThresholds { get; init; } =
         [0.5, 1, 2, 5];
 
+    public double ShortTravelFindingRatio { get; init; } = 0.2;
+
+    public double HighFrequencyThreshold { get; init; } = 8;
+
+    public int BurstFindingMinimumCount { get; init; } = 5;
+
+    public double RetractionDistanceOutlierMultiplier { get; init; } = 1.75;
+
+    public double RecoveryImbalanceTolerance { get; init; } = 0.05;
+
+    public double LayerConcentrationThreshold { get; init; } = 0.5;
+
+    public double LongUnretractedTravelThreshold { get; init; } = 10;
+
+    public long LongUnretractedTravelCountThreshold { get; init; } = 1;
+
+    public double RetractionMotionRatioThreshold { get; init; } = 1;
+
+    public double RapidCycleFrequencyThreshold { get; init; } = 10;
+
+    public double RapidCycleShortTravelRatioThreshold { get; init; } = 0.5;
+
     public int QuantileSampleCapacity { get; init; } = 8192;
 
     public int ScatterPointCap { get; init; } = 20_000;
@@ -37,10 +59,43 @@ public sealed record AnalysisOptions
     internal AnalysisOptions Validate()
     {
         ValidateNonNegativeFinite(Epsilon, nameof(Epsilon));
-        ValidateIncreasing(RetractionDistanceHistogramBounds, nameof(RetractionDistanceHistogramBounds));
-        ValidateIncreasing(ProtectedTravelHistogramBounds, nameof(ProtectedTravelHistogramBounds));
+        ValidateIncreasing(
+            RetractionDistanceHistogramBounds,
+            nameof(RetractionDistanceHistogramBounds));
+        ValidateIncreasing(
+            ProtectedTravelHistogramBounds,
+            nameof(ProtectedTravelHistogramBounds));
         ValidateNonNegativeFinite(ShortTravelThreshold, nameof(ShortTravelThreshold));
         ValidateIncreasing(ShortTravelThresholds, nameof(ShortTravelThresholds));
+        ValidateRatio(ShortTravelFindingRatio, nameof(ShortTravelFindingRatio));
+        ValidateNonNegativeFinite(HighFrequencyThreshold, nameof(HighFrequencyThreshold));
+        ValidateNonNegative(BurstFindingMinimumCount, nameof(BurstFindingMinimumCount));
+        ValidateNonNegativeFinite(
+            RetractionDistanceOutlierMultiplier,
+            nameof(RetractionDistanceOutlierMultiplier));
+        ValidateNonNegativeFinite(
+            RecoveryImbalanceTolerance,
+            nameof(RecoveryImbalanceTolerance));
+        ValidateRatio(LayerConcentrationThreshold, nameof(LayerConcentrationThreshold));
+        ValidateNonNegativeFinite(
+            LongUnretractedTravelThreshold,
+            nameof(LongUnretractedTravelThreshold));
+
+        if (LongUnretractedTravelCountThreshold < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(LongUnretractedTravelCountThreshold));
+        }
+
+        ValidateNonNegativeFinite(
+            RetractionMotionRatioThreshold,
+            nameof(RetractionMotionRatioThreshold));
+        ValidateNonNegativeFinite(
+            RapidCycleFrequencyThreshold,
+            nameof(RapidCycleFrequencyThreshold));
+        ValidateRatio(
+            RapidCycleShortTravelRatioThreshold,
+            nameof(RapidCycleShortTravelRatioThreshold));
 
         if (QuantileSampleCapacity <= 0)
         {
@@ -90,6 +145,14 @@ public sealed record AnalysisOptions
                     "Values must be strictly increasing.",
                     parameterName);
             }
+        }
+    }
+
+    private static void ValidateRatio(double value, string parameterName)
+    {
+        if (!double.IsFinite(value) || value < 0 || value > 1)
+        {
+            throw new ArgumentOutOfRangeException(parameterName);
         }
     }
 
