@@ -160,7 +160,7 @@ public static class GCodeTokenizer
             }
         }
 
-        if (index < text.Length && text[index] is 'e' or 'E')
+        if (index < text.Length && text[index] == 'e')
         {
             int exponentStart = index;
             index++;

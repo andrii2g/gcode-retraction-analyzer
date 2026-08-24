@@ -11,7 +11,7 @@ public sealed class GCodeReaderTests
         using StringReader reader = new("G90\r\nG1 X1\n\nM83");
         List<GCodeLine> lines = [];
 
-        await foreach (GCodeLine line in GCodeReader.ReadAsync(reader))
+        await foreach (GCodeLine line in GCodeReader.ReadAsync(reader, TestContext.Current.CancellationToken))
         {
             lines.Add(line);
         }
@@ -29,7 +29,7 @@ public sealed class GCodeReaderTests
         using StringReader reader = new(string.Empty);
         int count = 0;
 
-        await foreach (GCodeLine _ in GCodeReader.ReadAsync(reader))
+        await foreach (GCodeLine _ in GCodeReader.ReadAsync(reader, TestContext.Current.CancellationToken))
         {
             count++;
         }
@@ -43,7 +43,7 @@ public sealed class GCodeReaderTests
         await using MemoryStream stream = new("G90\n"u8.ToArray());
         int count = 0;
 
-        await foreach (GCodeLine _ in GCodeReader.ReadAsync(stream))
+        await foreach (GCodeLine _ in GCodeReader.ReadAsync(stream, TestContext.Current.CancellationToken))
         {
             count++;
         }

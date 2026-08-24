@@ -1,0 +1,9 @@
+; G92 E0 must not be interpreted as a huge retraction
+G90
+M82
+G1 X0 Y0 Z0.20 E100 F1800
+G92 E0
+G1 X10 Y0 E1 F1800
+G1 E0.2 F2400
+G0 X20 Y0 F9000
+G1 E1.0 F2400
