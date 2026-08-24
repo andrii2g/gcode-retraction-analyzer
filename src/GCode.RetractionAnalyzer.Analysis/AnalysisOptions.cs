@@ -22,6 +22,8 @@ public sealed record AnalysisOptions
 
     public double HighFrequencyThreshold { get; init; } = 8;
 
+    public int HighFrequencyWindowSeconds { get; init; } = 1;
+
     public int BurstFindingMinimumCount { get; init; } = 5;
 
     public double RetractionDistanceOutlierMultiplier { get; init; } = 1.75;
@@ -69,6 +71,10 @@ public sealed record AnalysisOptions
         ValidateIncreasing(ShortTravelThresholds, nameof(ShortTravelThresholds));
         ValidateRatio(ShortTravelFindingRatio, nameof(ShortTravelFindingRatio));
         ValidateNonNegativeFinite(HighFrequencyThreshold, nameof(HighFrequencyThreshold));
+        if (HighFrequencyWindowSeconds is not (1 or 5 or 30))
+        {
+            throw new ArgumentOutOfRangeException(nameof(HighFrequencyWindowSeconds));
+        }
         ValidateNonNegative(BurstFindingMinimumCount, nameof(BurstFindingMinimumCount));
         ValidateNonNegativeFinite(
             RetractionDistanceOutlierMultiplier,

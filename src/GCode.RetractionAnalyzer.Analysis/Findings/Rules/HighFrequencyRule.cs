@@ -6,7 +6,14 @@ internal sealed class HighFrequencyRule : IFindingRule
 {
     public Finding? Evaluate(FindingContext context)
     {
-        double peak = context.Result.Frequency.PeakOneSecond;
+        int windowSeconds = context.Options.HighFrequencyWindowSeconds;
+        double peak = windowSeconds switch
+        {
+            1 => context.Result.Frequency.PeakOneSecond,
+            5 => context.Result.Frequency.PeakFiveSeconds,
+            30 => context.Result.Frequency.PeakThirtySeconds,
+            _ => throw new InvalidOperationException("Validated frequency window is unsupported."),
+        };
         if (peak < context.Options.HighFrequencyThreshold)
         {
             return null;
@@ -19,9 +26,9 @@ internal sealed class HighFrequencyRule : IFindingRule
                 : FindingSeverity.Information,
             "High estimated retraction frequency",
             FindingEvidence.Create(
-                ("peakOneSecondFrequency", peak),
-                ("configuredThreshold", context.Options.HighFrequencyThreshold),
-                ("peakFiveSecondFrequency", context.Result.Frequency.PeakFiveSeconds)),
+                ("peakFrequency", peak),
+                ("frequencyWindowSeconds", windowSeconds),
+                ("configuredThreshold", context.Options.HighFrequencyThreshold)),
             null,
             "The extruder is commanded through rapid repeated retract/recover cycles.",
             context.Result.Timing.HasCompleteTimeline

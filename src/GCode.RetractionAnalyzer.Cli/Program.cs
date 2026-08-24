@@ -1,3 +1,14 @@
-Console.WriteLine("gcode-retraction-analyzer");
-Console.WriteLine("Phase 0 repository skeleton is ready.");
-Console.WriteLine("Functional CLI commands begin after owner approval of Phase 5.");
+using GCode.RetractionAnalyzer.Cli;
+
+using CancellationTokenSource cancellation = new();
+Console.CancelKeyPress += (_, eventArgs) =>
+{
+    eventArgs.Cancel = true;
+    cancellation.Cancel();
+};
+
+return await new CliApplication().RunAsync(
+    args,
+    Console.OpenStandardOutput(),
+    Console.OpenStandardError(),
+    cancellation.Token);

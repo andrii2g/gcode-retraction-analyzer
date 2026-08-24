@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <Description>Command-line entry point for gcode-retraction-analyzer.</Description>
+    <AssemblyName>gcode-retraction-analyzer</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
