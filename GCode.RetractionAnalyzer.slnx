@@ -1,0 +1,13 @@
+<Solution>
+  <Project Path="src/GCode.RetractionAnalyzer.Core/GCode.RetractionAnalyzer.Core.csproj" />
+  <Project Path="src/GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />
+  <Project Path="src/GCode.RetractionAnalyzer.Reporting/GCode.RetractionAnalyzer.Reporting.csproj" />
+  <Project Path="src/GCode.RetractionAnalyzer.Compare/GCode.RetractionAnalyzer.Compare.csproj" />
+  <Project Path="src/GCode.RetractionAnalyzer.Cli/GCode.RetractionAnalyzer.Cli.csproj" />
+  <Project Path="tests/GCode.RetractionAnalyzer.Core.Tests/GCode.RetractionAnalyzer.Core.Tests.csproj" />
+  <Project Path="tests/GCode.RetractionAnalyzer.Analysis.Tests/GCode.RetractionAnalyzer.Analysis.Tests.csproj" />
+  <Project Path="tests/GCode.RetractionAnalyzer.Reporting.Tests/GCode.RetractionAnalyzer.Reporting.Tests.csproj" />
+  <Project Path="tests/GCode.RetractionAnalyzer.Compare.Tests/GCode.RetractionAnalyzer.Compare.Tests.csproj" />
+  <Project Path="tests/GCode.RetractionAnalyzer.IntegrationTests/GCode.RetractionAnalyzer.IntegrationTests.csproj" />
+  <Project Path="benchmarks/GCode.RetractionAnalyzer.Benchmarks/GCode.RetractionAnalyzer.Benchmarks.csproj" />
+</Solution>

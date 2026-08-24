@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Description>Command-line entry point for gcode-retraction-analyzer.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />
+    <ProjectReference Include="../GCode.RetractionAnalyzer.Reporting/GCode.RetractionAnalyzer.Reporting.csproj" />
+    <ProjectReference Include="../GCode.RetractionAnalyzer.Compare/GCode.RetractionAnalyzer.Compare.csproj" />
+  </ItemGroup>
+</Project>

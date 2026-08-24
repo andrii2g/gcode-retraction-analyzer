@@ -1,0 +1,36 @@
+# Build
+bin/
+obj/
+artifacts/*
+!artifacts/.gitkeep
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+.vscode/
+
+# Test/coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Generated analyzer outputs
+*.analysis.html
+*.analysis.json
+*.comparison.html
+*.comparison.json
+
+# Benchmarks
+BenchmarkDotNet.Artifacts/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local/generated large G-code
+samples/generated/
+benchmarks/generated/

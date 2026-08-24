@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Description>Benchmark harness placeholder. BenchmarkDotNet or another measured approach is selected in Phase 8.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/GCode.RetractionAnalyzer.Core/GCode.RetractionAnalyzer.Core.csproj" />
+    <ProjectReference Include="../../src/GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />
+  </ItemGroup>
+</Project>
