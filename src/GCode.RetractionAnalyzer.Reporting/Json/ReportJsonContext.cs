@@ -8,5 +8,6 @@ namespace GCode.RetractionAnalyzer.Reporting.Json;
     WriteIndented = true,
     UseStringEnumConverter = true)]
 [JsonSerializable(typeof(JsonReport))]
+[JsonSerializable(typeof(GCode.RetractionAnalyzer.Reporting.Comparison.ComparisonReportModel))]
 [JsonSerializable(typeof(HtmlReportModel))]
 public sealed partial class ReportJsonContext : JsonSerializerContext;

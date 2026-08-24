@@ -24,6 +24,31 @@ public sealed record JsonReportSummary(
     double EstimatedPrintTimeSeconds,
     bool HasCompleteTimeline);
 
+public sealed record JsonComparisonMetricUnits(
+    string Counts,
+    string Distances,
+    string RetractionsPerPrintedMeter,
+    string Ratios,
+    string PeakFrequency,
+    string Duration);
+
+public sealed record JsonComparisonMetrics(
+    double CompletedRetractions,
+    double IncompleteRetractions,
+    double? MeanRetractionDistance,
+    double? MeanProtectedTravel,
+    double? RetractionsPerPrintedMeter,
+    double ShortTravelRatio,
+    double PeakFrequency,
+    double LargestBurstCount,
+    double? RetractionDistanceOutlierRatio,
+    double? MeanRecoveryDelta,
+    double? LayerConcentration,
+    double LongUnretractedTravelRatio,
+    double? ReciprocationRatio,
+    double EstimatedPrintTimeSeconds,
+    JsonComparisonMetricUnits Units);
+
 public sealed record JsonReportHistograms(
     HistogramSnapshot RetractionDistance,
     HistogramSnapshot ProtectedTravel);
@@ -58,6 +83,7 @@ public sealed record JsonReport(
     JsonReportSource Source,
     AnalysisOptions AnalysisOptions,
     JsonReportSummary Summary,
+    JsonComparisonMetrics? Metrics,
     ImmutableArray<LayerMetrics> Layers,
     JsonReportHistograms Histograms,
     FrequencyMetrics Frequency,
@@ -139,6 +165,7 @@ public sealed class JsonReportWriter : IReportWriter
                 result.Retractions.RetractionsPerPrintedMeter,
                 result.Timing.EstimatedPrintTime.TotalSeconds,
                 result.Timing.HasCompleteTimeline),
+            CreateComparisonMetrics(result),
             result.Layers,
             new JsonReportHistograms(
                 result.Retractions.RetractDistanceHistogram,
@@ -148,5 +175,50 @@ public sealed class JsonReportWriter : IReportWriter
             findings,
             recommendations,
             result.Visualization);
+    }
+
+    private static JsonComparisonMetrics CreateComparisonMetrics(AnalysisResult result)
+    {
+        long shortCount = result.Retractions.ShortTravelCounts.TryGetValue(
+            result.Options.ShortTravelThreshold,
+            out long count)
+                ? count
+                : 0;
+        double shortRatio = result.Retractions.CompletedCount == 0
+            ? 0
+            : (double)shortCount / result.Retractions.CompletedCount;
+        double longRatio = result.Travel.TravelMoveCount == 0
+            ? 0
+            : (double)result.Travel.LongUnretractedTravelCount / result.Travel.TravelMoveCount;
+        double peak = result.Options.HighFrequencyWindowSeconds switch
+        {
+            1 => result.Frequency.PeakOneSecond,
+            5 => result.Frequency.PeakFiveSeconds,
+            30 => result.Frequency.PeakThirtySeconds,
+            _ => throw new InvalidOperationException("Validated frequency window is unsupported."),
+        };
+        return new JsonComparisonMetrics(
+            result.Retractions.CompletedCount,
+            result.Retractions.IncompleteCount,
+            result.Retractions.RetractDistance.Mean,
+            result.Retractions.ProtectedTravel.Mean,
+            result.Retractions.RetractionsPerPrintedMeter,
+            shortRatio,
+            peak,
+            result.Frequency.Bursts.IsEmpty ? 0 : result.Frequency.Bursts.Max(burst => burst.Count),
+            result.Retractions.RetractDistance.Mean is double mean && mean != 0 &&
+                result.Retractions.RetractDistance.Maximum is double maximum ? maximum / mean : null,
+            result.Retractions.RecoveryDelta.Mean,
+            result.Retractions.TopTenPercentLayerConcentration,
+            longRatio,
+            result.Extrusion.ReciprocationRatio,
+            result.Timing.EstimatedPrintTime.TotalSeconds,
+            new JsonComparisonMetricUnits(
+                "events",
+                "mm",
+                "events/m",
+                "ratio",
+                "events/s",
+                "seconds"));
     }
 }

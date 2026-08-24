@@ -2,42 +2,35 @@ using System.Globalization;
 
 namespace GCode.RetractionAnalyzer.Cli.Configuration;
 
-public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
+public sealed record CliOptions(AnalyzeOptions? Analyze, CompareOptions? Compare, bool ShowHelp)
 {
     public static CliParseResult Parse(IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
-
         if (arguments.Count == 1 && IsHelp(arguments[0]))
         {
-            return CliParseResult.Success(new CliOptions(null, ShowHelp: true));
+            return CliParseResult.Success(new CliOptions(null, null, ShowHelp: true));
         }
 
         if (arguments.Count == 0)
         {
-            return CliParseResult.Failure("Missing command. Expected 'analyze'.");
+            return CliParseResult.Failure("Missing command. Expected 'analyze' or 'compare'.");
         }
 
-        if (!string.Equals(arguments[0], "analyze", StringComparison.Ordinal))
+        return arguments[0] switch
         {
-            return CliParseResult.Failure($"Unknown command '{arguments[0]}'. Expected 'analyze'.");
-        }
+            "analyze" => ParseAnalyze(arguments),
+            "compare" => ParseCompare(arguments),
+            _ => CliParseResult.Failure($"Unknown command '{arguments[0]}'. Expected 'analyze' or 'compare'."),
+        };
+    }
 
-
+    private static CliParseResult ParseAnalyze(IReadOnlyList<string> arguments)
+    {
+        CommonValues values = new();
         string? inputPath = null;
-        string? jsonPath = null;
-        string? htmlPath = null;
-        bool disableHtml = false;
-        bool disableConsole = false;
-        bool overwrite = false;
-        bool quiet = false;
-        double? shortTravel = null;
-        double? maximumFrequency = null;
-        int frequencyWindow = 1;
-        int? burstGapMilliseconds = null;
         FailOnPolicy failOn = FailOnPolicy.Never;
         bool positionalOnly = false;
-
         for (int index = 1; index < arguments.Count; index++)
         {
             string argument = arguments[index];
@@ -49,7 +42,7 @@ public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
 
             if (!positionalOnly && IsHelp(argument))
             {
-                return CliParseResult.Success(new CliOptions(null, ShowHelp: true));
+                return Help();
             }
 
             if (positionalOnly || !argument.StartsWith("--", StringComparison.Ordinal))
@@ -63,116 +56,25 @@ public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
                 continue;
             }
 
-            switch (argument)
+            if (argument == "--fail-on")
             {
-                case "--help":
-                case "-h":
-                    return CliParseResult.Success(new CliOptions(null, ShowHelp: true));
-                case "--json":
-                    if (!TryReadValue(arguments, ref index, out string? jsonValue, out string? jsonError))
-                    {
-                        return CliParseResult.Failure(jsonError!);
-                    }
+                if (!TryReadValue(arguments, ref index, out string? failValue, out string? failError))
+                {
+                    return CliParseResult.Failure(failError!);
+                }
 
-                    if (jsonPath is not null)
-                    {
-                        return CliParseResult.Failure("Option '--json' may only be specified once.");
-                    }
+                if (!TryParseFailOn(failValue!, out failOn))
+                {
+                    return CliParseResult.Failure("Option '--fail-on' must be never, warning, or critical.");
+                }
 
-                    jsonPath = jsonValue;
-                    break;
-                case "--html":
-                    if (!TryReadValue(arguments, ref index, out string? htmlValue, out string? htmlError))
-                    {
-                        return CliParseResult.Failure(htmlError!);
-                    }
+                continue;
+            }
 
-                    if (htmlPath is not null)
-                    {
-                        return CliParseResult.Failure("Option '--html' may only be specified once.");
-                    }
-
-                    htmlPath = htmlValue;
-                    break;
-                case "--no-html":
-                    disableHtml = true;
-                    break;
-                case "--no-console":
-                    disableConsole = true;
-                    break;
-                case "--overwrite":
-                    overwrite = true;
-                    break;
-                case "--quiet":
-                    quiet = true;
-                    break;
-                case "--short-travel":
-                    if (!TryReadFiniteNonNegativeDouble(
-                        arguments,
-                        ref index,
-                        argument,
-                        out shortTravel,
-                        out string? shortTravelError))
-                    {
-                        return CliParseResult.Failure(shortTravelError!);
-                    }
-
-                    break;
-                case "--max-frequency":
-                    if (!TryReadFiniteNonNegativeDouble(
-                        arguments,
-                        ref index,
-                        argument,
-                        out maximumFrequency,
-                        out string? frequencyError))
-                    {
-                        return CliParseResult.Failure(frequencyError!);
-                    }
-
-                    break;
-                case "--frequency-window":
-                    if (!TryReadValue(arguments, ref index, out string? windowValue, out string? windowError))
-                    {
-                        return CliParseResult.Failure(windowError!);
-                    }
-
-                    if (!int.TryParse(windowValue, NumberStyles.None, CultureInfo.InvariantCulture, out frequencyWindow) ||
-                        frequencyWindow is not (1 or 5 or 30))
-                    {
-                        return CliParseResult.Failure(
-                            "Option '--frequency-window' must be 1, 5, or 30 seconds.");
-                    }
-
-                    break;
-                case "--burst-gap-ms":
-                    if (!TryReadValue(arguments, ref index, out string? gapValue, out string? gapError))
-                    {
-                        return CliParseResult.Failure(gapError!);
-                    }
-
-                    if (!int.TryParse(gapValue, NumberStyles.None, CultureInfo.InvariantCulture, out int gap) || gap < 0)
-                    {
-                        return CliParseResult.Failure(
-                            "Option '--burst-gap-ms' must be a non-negative integer.");
-                    }
-
-                    burstGapMilliseconds = gap;
-                    break;
-                case "--fail-on":
-                    if (!TryReadValue(arguments, ref index, out string? failValue, out string? failError))
-                    {
-                        return CliParseResult.Failure(failError!);
-                    }
-
-                    if (!TryParseFailOn(failValue!, out failOn))
-                    {
-                        return CliParseResult.Failure(
-                            "Option '--fail-on' must be never, warning, or critical.");
-                    }
-
-                    break;
-                default:
-                    return CliParseResult.Failure($"Unknown option '{argument}'.");
+            string? error = ParseCommonOption(arguments, ref index, argument, values);
+            if (error is not null)
+            {
+                return CliParseResult.Failure(error);
             }
         }
 
@@ -181,31 +83,183 @@ public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
             return CliParseResult.Failure("Missing input G-code path.");
         }
 
-        if (disableHtml && htmlPath is not null)
+        string? conflict = ValidateCommon(values);
+        if (conflict is not null)
         {
-            return CliParseResult.Failure("Options '--html' and '--no-html' cannot be combined.");
+            return CliParseResult.Failure(conflict);
         }
 
         AnalyzeOptions analyze = new(
-            inputPath,
-            jsonPath,
-            htmlPath,
-            disableHtml,
-            disableConsole,
-            overwrite,
-            quiet,
-            shortTravel,
-            maximumFrequency,
-            frequencyWindow,
-            burstGapMilliseconds,
-            failOn);
-        return CliParseResult.Success(new CliOptions(analyze, ShowHelp: false));
+            inputPath, values.JsonPath, values.HtmlPath, values.DisableHtml,
+            values.DisableConsole, values.Overwrite, values.Quiet, values.ShortTravel,
+            values.MaximumFrequency, values.FrequencyWindow, values.BurstGapMilliseconds, failOn);
+        return CliParseResult.Success(new CliOptions(analyze, null, ShowHelp: false));
     }
 
-    private static bool IsHelp(string argument)
+    private static CliParseResult ParseCompare(IReadOnlyList<string> arguments)
     {
-        return argument is "--help" or "-h";
+        CommonValues values = new();
+        List<string> inputs = [];
+        bool positionalOnly = false;
+        for (int index = 1; index < arguments.Count; index++)
+        {
+            string argument = arguments[index];
+            if (!positionalOnly && argument == "--")
+            {
+                positionalOnly = true;
+                continue;
+            }
+
+            if (!positionalOnly && IsHelp(argument))
+            {
+                return Help();
+            }
+
+            if (positionalOnly || !argument.StartsWith("--", StringComparison.Ordinal))
+            {
+                inputs.Add(argument);
+                if (inputs.Count > 2)
+                {
+                    return CliParseResult.Failure("Exactly two comparison input paths are required.");
+                }
+
+                continue;
+            }
+
+            if (argument == "--fail-on")
+            {
+                return CliParseResult.Failure("Option '--fail-on' is only valid for 'analyze'.");
+            }
+
+            string? error = ParseCommonOption(arguments, ref index, argument, values);
+            if (error is not null)
+            {
+                return CliParseResult.Failure(error);
+            }
+        }
+
+        if (inputs.Count != 2 || inputs.Any(string.IsNullOrWhiteSpace))
+        {
+            return CliParseResult.Failure("Exactly two comparison input paths are required.");
+        }
+
+        string? conflict = ValidateCommon(values);
+        if (conflict is not null)
+        {
+            return CliParseResult.Failure(conflict);
+        }
+
+        CompareOptions compare = new(
+            inputs[0], inputs[1], values.JsonPath, values.HtmlPath, values.DisableHtml,
+            values.DisableConsole, values.Overwrite, values.Quiet, values.ShortTravel,
+            values.MaximumFrequency, values.FrequencyWindow, values.BurstGapMilliseconds);
+        return CliParseResult.Success(new CliOptions(null, compare, ShowHelp: false));
     }
+
+    private static string? ParseCommonOption(
+        IReadOnlyList<string> arguments,
+        ref int index,
+        string argument,
+        CommonValues values)
+    {
+        switch (argument)
+        {
+            case "--json":
+                if (!TryReadValue(arguments, ref index, out string? json, out string? jsonError))
+                {
+                    return jsonError;
+                }
+
+                if (values.JsonPath is not null)
+                {
+                    return "Option '--json' may only be specified once.";
+                }
+
+                values.JsonPath = json;
+                return null;
+            case "--html":
+                if (!TryReadValue(arguments, ref index, out string? html, out string? htmlError))
+                {
+                    return htmlError;
+                }
+
+                if (values.HtmlPath is not null)
+                {
+                    return "Option '--html' may only be specified once.";
+                }
+
+                values.HtmlPath = html;
+                return null;
+            case "--no-html":
+                values.DisableHtml = true;
+                return null;
+            case "--no-console":
+                values.DisableConsole = true;
+                return null;
+            case "--overwrite":
+                values.Overwrite = true;
+                return null;
+            case "--quiet":
+                values.Quiet = true;
+                return null;
+            case "--short-travel":
+                if (!TryReadFiniteNonNegativeDouble(arguments, ref index, argument, out double? shortTravel, out string? shortError))
+                {
+                    return shortError;
+                }
+
+                values.ShortTravel = shortTravel;
+                return null;
+            case "--max-frequency":
+                if (!TryReadFiniteNonNegativeDouble(arguments, ref index, argument, out double? maximumFrequency, out string? frequencyError))
+                {
+                    return frequencyError;
+                }
+
+                values.MaximumFrequency = maximumFrequency;
+                return null;
+            case "--frequency-window":
+                if (!TryReadValue(arguments, ref index, out string? window, out string? windowError))
+                {
+                    return windowError;
+                }
+
+                if (!int.TryParse(window, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds) ||
+                    seconds is not (1 or 5 or 30))
+                {
+                    return "Option '--frequency-window' must be 1, 5, or 30 seconds.";
+                }
+
+                values.FrequencyWindow = seconds;
+                return null;
+            case "--burst-gap-ms":
+                if (!TryReadValue(arguments, ref index, out string? gap, out string? gapError))
+                {
+                    return gapError;
+                }
+
+                if (!int.TryParse(gap, NumberStyles.None, CultureInfo.InvariantCulture, out int milliseconds) ||
+                    milliseconds < 0)
+                {
+                    return "Option '--burst-gap-ms' must be a non-negative integer.";
+                }
+
+                values.BurstGapMilliseconds = milliseconds;
+                return null;
+            default:
+                return $"Unknown option '{argument}'.";
+        }
+    }
+
+    private static string? ValidateCommon(CommonValues values) =>
+        values.DisableHtml && values.HtmlPath is not null
+            ? "Options '--html' and '--no-html' cannot be combined."
+            : null;
+
+    private static CliParseResult Help() =>
+        CliParseResult.Success(new CliOptions(null, null, ShowHelp: true));
+
+    private static bool IsHelp(string argument) => argument is "--help" or "-h";
 
     private static bool TryReadValue(
         IReadOnlyList<string> arguments,
@@ -245,8 +299,7 @@ public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
         }
 
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ||
-            !double.IsFinite(parsed) ||
-            parsed < 0)
+            !double.IsFinite(parsed) || parsed < 0)
         {
             value = null;
             error = $"Option '{option}' must be a finite non-negative number.";
@@ -274,6 +327,29 @@ public sealed record CliOptions(AnalyzeOptions? Analyze, bool ShowHelp)
                 failOn = default;
                 return false;
         }
+    }
+
+    private sealed class CommonValues
+    {
+        public string? JsonPath { get; set; }
+
+        public string? HtmlPath { get; set; }
+
+        public bool DisableHtml { get; set; }
+
+        public bool DisableConsole { get; set; }
+
+        public bool Overwrite { get; set; }
+
+        public bool Quiet { get; set; }
+
+        public double? ShortTravel { get; set; }
+
+        public double? MaximumFrequency { get; set; }
+
+        public int FrequencyWindow { get; set; } = 1;
+
+        public int? BurstGapMilliseconds { get; set; }
     }
 }
 
