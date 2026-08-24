@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <Description>Benchmark harness placeholder. BenchmarkDotNet or another measured approach is selected in Phase 8.</Description>
+    <Description>Dependency-free throughput and allocation benchmark harness.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/GCode.RetractionAnalyzer.Core/GCode.RetractionAnalyzer.Core.csproj" />
     <ProjectReference Include="../../src/GCode.RetractionAnalyzer.Analysis/GCode.RetractionAnalyzer.Analysis.csproj" />
+    <ProjectReference Include="../../src/GCode.RetractionAnalyzer.Reporting/GCode.RetractionAnalyzer.Reporting.csproj" />
   </ItemGroup>
 </Project>

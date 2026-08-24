@@ -1,6 +1,6 @@
 # Examples
 
-These are target behaviors for later phases.
+These are implemented, test-backed semantic examples.
 
 ## Absolute extrusion
 
@@ -148,3 +148,13 @@ Bad output:
 ```text
 Set retraction to 0.6 mm and minimum travel to 2 mm.
 ```
+
+## End-to-end CLI workflow
+
+```bash
+gcode-retraction-analyzer analyze old.gcode --json old.analysis.json
+gcode-retraction-analyzer analyze new.gcode --json new.analysis.json
+gcode-retraction-analyzer compare old.analysis.json new.analysis.json --json experiment.comparison.json
+```
+
+The comparison keeps objective deltas separate from recommendation-specific direction and explicitly reports known trade-offs.

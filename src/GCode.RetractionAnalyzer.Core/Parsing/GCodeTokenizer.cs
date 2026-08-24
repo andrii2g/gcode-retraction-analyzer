@@ -205,6 +205,11 @@ public static class GCodeTokenizer
 
     private static (string Code, string? Comment) SeparateComments(string line)
     {
+        if (line.IndexOfAny(';', '(') < 0)
+        {
+            return (line, null);
+        }
+
         StringBuilder code = new(line.Length);
         StringBuilder? comment = null;
         bool inParentheticalComment = false;
